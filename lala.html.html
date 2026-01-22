@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Tiếng Anh Tương Tác Cao</title>
+    <style>
+        :root {
+            --bg: #121212; --card: #1e1e1e; --text: #e0e0e0;
+            --correct: #4df07e; --wrong: #ff4d4d; --accent: #4db8ff;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; }
+        .container { max-width: 850px; background: var(--card); padding: 30px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        
+        /* Word Bank */
+        .word-bank { display: flex; flex-wrap: wrap; gap: 10px; margin: 25px 0; padding: 15px; border: 2px dashed #444; border-radius: 10px; min-height: 50px; }
+        .word { background: #333; padding: 6px 15px; border-radius: 6px; cursor: grab; user-select: none; border: 1px solid #555; font-size: 0.95rem; }
+        .word:active { cursor: grabbing; }
+        .word.used { opacity: 0.3; cursor: default; }
+
+        /* Đoạn văn */
+        .content { font-size: 1.2rem; line-height: 2.3; margin-bottom: 30px; }
+        .drop-zone {
+            display: inline-block; width: 120px; height: 32px; border-bottom: 2px solid #555;
+            vertical-align: middle; text-align: center; margin: 0 5px; transition: 0.3s;
+            cursor: pointer; font-weight: bold; line-height: 1.2;
+        }
+        .drop-zone.hover { border-bottom-color: var(--accent); background: rgba(77,184,255,0.1); }
+
+        /* Kết quả */
+        .res-correct { color: var(--correct); border-bottom-color: var(--correct); }
+        .res-wrong { color: var(--wrong); border-bottom-color: var(--wrong); }
+
+        /* Hệ thống nút */
+        .controls { text-align: center; margin-top: 20px; }
+        .btn-submit { background: var(--accent); color: #000; border: none; padding: 12px 35px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        .btn-submit:disabled { background: #444; color: #888; cursor: not-allowed; }
+        .score-board { margin-top: 15px; font-size: 1.2rem; font-weight: bold; color: var(--accent); display: none; }
+
+        /* Modal thông báo */
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 99; }
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #2d2d2d; padding: 25px; border-radius: 12px; z-index: 100; width: 90%; max-width: 450px; border-left: 5px solid var(--accent); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="color: var(--accent)">🌱 Practice: Environmental Protection</h2>
+    <p style="font-size: 0.9rem; color: #aaa;"><i>Kéo từ vào chỗ trống -> Nhấn Nộp bài -> Click vào từ để xem giải thích.</i></p>
+
+    <div class="content">
+        Protecting the environment has become an important global issue. Many countries are trying to 
+        <div class="drop-zone" data-ans="reduce" id="q1"></div> 
+        waste and use cleaner sources of energy to reduce environmental 
+        <div class="drop-zone" data-ans="pollution" id="q2"></div>. 
+        These efforts help protect natural 
+        <div class="drop-zone" data-ans="resources" id="q3"></div> 
+        and improve air quality in large cities. As a result, sustainable solutions are becoming more 
+        <div class="drop-zone" data-ans="important" id="q4"></div> 
+        for future 
+        <div class="drop-zone" data-ans="generations" id="q5"></div>.
+    </div>
+
+    <div class="word-bank" id="wordBank">
+        <div class="word" draggable="true">pollution</div>
+        <div class="word" draggable="true">important</div>
+        <div class="word" draggable="true">reduce</div>
+        <div class="word" draggable="true">generations</div>
+        <div class="word" draggable="true">resources</div>
+        <div class="word" draggable="true">damage</div>
+        <div class="word" draggable="true">effective</div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-submit" id="submitBtn" onclick="checkAnswers()">Nộp bài & Chấm điểm</button>
+        <div id="scoreResult" class="score-board"></div>
+    </div>
+</div>
+
+<div class="overlay" onclick="closeModal()"></div>
+<div id="modal" class="modal">
+    <h3 style="margin-top:0; color:var(--accent)">💡 Chi tiết bài học</h3>
+    <p id="mExplain" style="line-height:1.6"></p>
+    <p id="mTranslate" style="font-style:italic; color:#aaa; border-top:1px solid #444; padding-top:10px;"></p>
+    <button onclick="closeModal()" style="float:right; background:#444; color:white; border:none; padding:5px 15px; cursor:pointer; border-radius:4px;">Đóng</button>
+</div>
+
+<script>
+    const explanations = {
+        q1: { past: "reduced", exp: "Dùng 'reduce' (giảm thiểu) rác thải. Ở thì quá khứ đơn là 'reduced'.", trans: "Nhiều quốc gia đã cố gắng giảm thiểu rác thải." },
+        q2: { past: "pollution", exp: "'Environmental pollution' là cụm danh từ: ô nhiễm môi trường.", trans: "Giảm thiểu ô nhiễm môi trường." },
+        q3: { past: "resources", exp: "'Natural resources' là cụm từ: tài nguyên thiên nhiên.", trans: "Giúp bảo vệ các nguồn tài nguyên thiên nhiên." },
+        q4: { past: "important", exp: "Sau 'becoming more' cần một tính từ. 'Important': quan trọng.", trans: "Các giải pháp bền vững đang trở nên quan trọng hơn." },
+        q5: { past: "generations", exp: "'Future generations': các thế hệ tương lai (số nhiều).", trans: "Dành cho các thế hệ tương lai." }
+    };
+
+    let draggedElement = null;
+    let isFinished = false;
+
+    // Kéo thả logic
+    document.querySelectorAll('.word').forEach(word => {
+        word.addEventListener('dragstart', (e) => {
+            if (isFinished) return;
+            draggedElement = word;
+        });
+    });
+
+    document.querySelectorAll('.drop-zone').forEach(zone => {
+        zone.addEventListener('dragover', e => e.preventDefault());
+        zone.addEventListener('drop', e => {
+            if (isFinished) return;
+            zone.innerText = draggedElement.innerText;
+            zone.setAttribute('data-user', draggedElement.innerText);
+        });
+        zone.addEventListener('click', () => {
+            if (isFinished) openModal(zone.id);
+        });
+    });
+
+    function checkAnswers() {
+        let score = 0;
+        isFinished = true;
+        const zones = document.querySelectorAll('.drop-zone');
+        
+        zones.forEach(zone => {
+            const userAns = zone.getAttribute('data-user');
+            const correctAns = zone.getAttribute('data-ans');
+
+            if (userAns === correctAns) {
+                zone.innerText = explanations[zone.id].past; // Tự động chia quá khứ
+                zone.classList.add('res-correct');
+                score++;
+            } else {
+                zone.classList.add('res-wrong');
+                zone.innerHTML = `<small style="font-size:10px"><s>${userAns || '?'}</s></small> ${explanations[zone.id].past}`;
+            }
+        });
+
+        document.getElementById('submitBtn').disabled = true;
+        const scoreDiv = document.getElementById('scoreResult');
+        scoreDiv.innerText = `Điểm của bạn: ${score}/${zones.length}. Nhấp vào các từ để xem giải thích!`;
+        scoreDiv.style.display = 'block';
+    }
+
+    function openModal(id) {
+        document.getElementById('mExplain').innerText = "Giải thích: " + explanations[id].exp;
+        document.getElementById('mTranslate').innerText = "Dịch: " + explanations[id].trans;
+        document.getElementById('modal').style.display = 'block';
+        document.querySelector('.overlay').style.display = 'block';
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+        document.querySelector('.overlay').style.display = 'none';
+    }
+</script>
+</body>
+</html>
